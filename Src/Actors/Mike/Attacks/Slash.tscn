@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Src/Actors/Mike/Attacks/Slash.gd" id="1_script"]
+[ext_resource type="AudioStream" path="res://Assets/Sound/SFX/swish8mod.wav" id="2_sound"]
+[ext_resource type="Material" path="res://Assets/Shaders/Monochrome.tres" id="3_mono"]
+
+[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_hitbox"]
+resource_local_to_scene = true
+points = PackedVector2Array(0, 0, 1, 0, 0, 1)
+
+[node name="Slash" type="Area2D"]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_script")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+material = ExtResource("3_mono")
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("ConvexPolygonShape2D_hitbox")
+disabled = true
+
+[node name="Sound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_sound")
+volume_db = -10.0
+bus = &"SFX"
