@@ -26,7 +26,7 @@ func _ready() -> void:
 	_malocchio.laser.finished.connect(_on_laser_finished)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_time += delta
 	if not _firing:
 		_fly(delta)
@@ -35,10 +35,13 @@ func _process(delta: float) -> void:
 ## Stops the laser countdown, e.g. during the player's turn.
 func stop_firing() -> void:
 	_fire_timer.stop()
+	_malocchio.laser.cancel()
+	_firing = false
 
 
 ## Restarts the laser countdown from the full interval.
 func start_firing() -> void:
+	_malocchio.laser.armed = true
 	_fire_timer.start()
 
 

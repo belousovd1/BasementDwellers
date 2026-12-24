@@ -16,69 +16,12 @@ extends Projectile
 
 enum State { SUMMON, CHASE, REV, CHARGE, CRUISE, LEAVE, BURNOUT, DRIFT }
 
-## Side on, facing right. The wheels are drawn over the arches in code.
-const SIDE: Array[String] = [
-	"         ########                 ",
-	"        #lllLllll#                ",
-	"       ##lllLllll#########        ",
-	"      #RRRRRRRRRRRRRRRRRRR#       ",
-	"      #ggggggggggggggggggg#       ",
-	"      #wwwwwgwwwwwwgwxwwww#       ",
-	"      #wwwwwgwwwwwwgwwxxwww#####  ",
-	"   ####wwwwwgwwwwwwgwwwwxwwgEEEE# ",
-	"  #tgggggrggdppppppdggggggggEEEE# ",
-	"  #tggrgggggdppppppdgggggrggEEEE# ",
-	"  #ggrggggggdppppppdgggggggggGGG# ",
-	"  #ggg......ggggggg......gcccccc# ",
-	"  #ccc......ccccccc......ccccccc# ",
-	"   #############################  ",
-	"                                  ",
-	"                                  ",
-]
-## Staring out of the screen.
-const FRONT: Array[String] = [
-	"        #llllllllll#        ",
-	"      ###llllllllll###      ",
-	"     #RRRRRRRRRRRRRRRR#     ",
-	"     #gggggggggggggggg#     ",
-	"     #wwwwwwwwwxwwwwww#     ",
-	" ## #wwwwwwwwwwwxwwwwww# ## ",
-	"#gg##wwwwwwwwwwxwxwwwww##gg#",
-	"#gg#wwwwwwwwwwwwwwxwwwww#gg#",
-	" #gggggggggggggggggggggggg# ",
-	" #ggEEEEEEgggbbgggEEEEEEgg# ",
-	" #ggEEEEEEggggggggEEEEEEgg# ",
-	" #ggEEEEEEGGGGGGGGEEEEEEgg# ",
-	" #ggggggggRRRRRRRRggggggrg# ",
-	" #grggggggGGGGGGGGggggrggg# ",
-	" #cccccccccccccccccccccccc# ",
-	"  #kkkk##############kkkk#  ",
-	"  #kkkk#            #kkkk#  ",
-	"  #kkkk#            #kkkk#  ",
-	"   ####              ####   ",
-]
-## Where his wheels and headlights are, in art pixels from the top-left corner
-## of their picture.
+const SIDE_SIZE := Vector2(34, 16) * PixelArt.SIZE
+const FRONT_SIZE := Vector2(28, 19) * PixelArt.SIZE
+## Wheel centres in art pixels from the top-left of the side view.
 const SIDE_WHEELS: Array[Vector2] = [Vector2(9, 13), Vector2(22, 13)]
-const FRONT_HEADLIGHTS: Array[Rect2i] = [Rect2i(4, 9, 6, 3), Rect2i(18, 9, 6, 3)]
 const WHEEL_RADIUS := 2.6
 
-## The colours of the pictures: # outline, g his white paint, p the grey primer door,
-## w windows, x the cracks in them, E headlights, G grille, t tail light,
-## r rust, c cladding, . wheel arches, k tyres, l the luggage box on the roof
-## and L its strap, R the roof rack, d door seams and b the badge.
-const PALETTE := {
-	"#": Color.WHITE, "g": Color(0.93, 0.93, 0.95), "p": Color("8f97a6"), "w": Color("6e788c"),
-	"x": Color("e6ebf5"), "E": Color("fff096"), "G": Color("2a2a32"), "t": Color("ff3c3c"),
-	"r": Color("965028"), "c": Color("6e6e78"), ".": Color.BLACK, "k": Color("141418"),
-	"l": Color("8c5a32"), "L": Color("3c2819"), "R": Color("aaaab4"), "d": Color(0.6, 0.6, 0.64),
-	"b": Color("bec8d7"),
-}
-const TYRE := Color("141418")
-const HUBCAP := Color("aaaab4")
-const HUB_SHADOW := Color("6e6e78")
-const HEADLIGHTS_OFF := Color("3a3a2a")
-const HIGH_BEAM := Color(1.0, 0.97, 0.75, 0.3)
 const SUMMON_GLOW := Color("7dff9a")
 const STEAM := Color(0.85, 0.88, 0.92)
 const EXHAUST := Color(0.6, 0.6, 0.66)
@@ -159,17 +102,18 @@ var _skids: Array[Dictionary] = []
 func _ready() -> void:
 	scale = Vector2.ONE * art_scale
 	_hitbox.disabled = true
+	_update_body(true)
 	_summon_sound.play()
 
 
 ## Drives off the nearest side of the screen and frees himself, for when the
 ## player takes their turn.
-func leave() -> void:
+func retire() -> void:
 	_hitbox.disabled = true
 	_switch(State.LEAVE)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_time += delta
 	_clock += delta
 	_turning = maxf(_turning - delta, 0.0)
@@ -275,8 +219,9 @@ func _process(delta: float) -> void:
 		skid.age += delta
 	_skids = _skids.filter(func(k: Dictionary) -> bool: return k.age < SKID_LIFE)
 	var head_on := _head_on()
-	(_hitbox.shape as RectangleShape2D).size = PixelArt.bitmap_size(FRONT if head_on else SIDE) \
+	(_hitbox.shape as RectangleShape2D).size = (FRONT_SIZE if head_on else SIDE_SIZE) \
 			- Vector2(24, 28 if head_on else 40)
+	_update_body(head_on)
 	queue_redraw()
 
 
@@ -341,13 +286,13 @@ func _drift_start() -> Vector2:
 
 ## Marks the ground under his wheels as he slides.
 func _leave_skids() -> void:
-	var size := PixelArt.bitmap_size(SIDE)
+	var size := SIDE_SIZE
 	for along in [-0.3, 0.3]:
 		_skids.append({"at": position + Vector2(size.x * along, size.y * 0.3) * scale, "age": 0.0})
 
 
 func _rear_wheel() -> Vector2:
-	var size := PixelArt.bitmap_size(SIDE)
+	var size := SIDE_SIZE
 	return position + Vector2(-_facing * size.x * 0.3, size.y * 0.35) * scale
 
 
@@ -383,7 +328,7 @@ func _player_position() -> Vector2:
 
 ## Where his exhaust pipe and his hood are, in his parent's coordinates.
 func _tailpipe() -> Vector2:
-	var size := PixelArt.bitmap_size(SIDE)
+	var size := SIDE_SIZE
 	return position + Vector2(-_facing * size.x * 0.45, size.y * 0.25) * scale
 
 
@@ -409,69 +354,52 @@ func _draw() -> void:
 		PixelArt.dot(self, (puff.at - position) / scale, Color(puff.color, fade), grow)
 	if _state == State.CHARGE:
 		_draw_speed_lines()
-	if _head_on():
-		_draw_front()
-	else:
-		_draw_side()
-
-
-func _draw_side() -> void:
-	var size := PixelArt.bitmap_size(SIDE)
-	var corner := -size / 2
-	var flip := _facing < 0
-	var wheels_at := corner
-	# His body bobs on his wheels as he drives; the wheels stay on the road.
-	if _velocity.length() > 60 and fmod(_time, 0.2) < 0.1:
-		corner.y -= PixelArt.SIZE
-	_bitmap(SIDE, corner, flip)
-	for wheel in SIDE_WHEELS:
-		_draw_wheel(wheels_at + _flip_point(wheel, SIDE, flip) * PixelArt.SIZE)
-
-
-func _draw_front() -> void:
-	var size := PixelArt.bitmap_size(FRONT)
-	var corner := -size / 2
-	var clip := INF
 	if _state == State.SUMMON:
-		_draw_summon_circle(size)
-		# Rising out of the circle: only what's above the ground shows.
+		_draw_summon_circle(FRONT_SIZE)
+
+
+func _update_body(head_on: bool) -> void:
+	$Side.visible = not head_on
+	$FrontWheel.visible = not head_on
+	$BackWheel.visible = not head_on
+	$Front.visible = head_on
+	if head_on:
+		_update_front()
+		return
+
+	# His body bobs on his wheels as he drives. The wheels stay on the road.
+	var bob := _velocity.length() > 60 and fmod(_time, 0.2) < 0.1
+	$Side.position.y = -PixelArt.SIZE if bob else 0.0
+	$Side.flip_h = _facing < 0
+	$BackWheel.position = _wheel_position(SIDE_WHEELS[0])
+	$FrontWheel.position = _wheel_position(SIDE_WHEELS[1])
+	$BackWheel.show_angle(_wheel_turn)
+	$FrontWheel.frame = $BackWheel.frame
+
+
+func _wheel_position(centre: Vector2) -> Vector2:
+	var at := centre * PixelArt.SIZE - SIDE_SIZE / 2
+	return Vector2(at.x * _facing, at.y)
+
+
+func _update_front() -> void:
+	var corner := -FRONT_SIZE / 2
+	if _state == State.SUMMON:
 		var rise := clampf((_clock - OPEN_TIME) / RISE_TIME, 0.0, 1.0)
-		corner.y += (1.0 - ease(rise, 0.5)) * size.y
-		clip = size.y / 2
+		corner.y += (1.0 - ease(rise, 0.5)) * FRONT_SIZE.y
 	var raging := _state == State.REV or (_state == State.SUMMON and _roared)
 	if raging:
 		corner += Vector2(randi_range(-1, 1), randi_range(-1, 0)) * PixelArt.SIZE
-	_bitmap(FRONT, corner, false, clip)
-	# His headlights: off until he's risen, then flashing his high beams while
-	# he revs.
+	# The front sheet has unlit, lit and high-beam frames.
 	var lights_on := _roared or _state != State.SUMMON
 	var high_beams := raging and fmod(_time, 0.16) < 0.08
-	for light in FRONT_HEADLIGHTS:
-		if not lights_on:
-			_fill_cells(light, HEADLIGHTS_OFF, corner, FRONT, false, clip)
-		elif high_beams:
-			var glow := Rect2(corner + Vector2(light.position - Vector2i.ONE) * PixelArt.SIZE,
-					Vector2(light.size + Vector2i(2, 2)) * PixelArt.SIZE)
-			draw_rect(glow, HIGH_BEAM)
-			_fill_cells(light, PixelArt.WHITE, corner, FRONT, false, clip)
-
-
-## A tyre with a hubcap and spokes turning as he rolls.
-func _draw_wheel(centre: Vector2) -> void:
-	var radius := ceili(WHEEL_RADIUS)
-	for y in range(-radius, radius):
-		for x in range(-radius, radius):
-			var cell := Vector2(x, y) + Vector2(0.5, 0.5)
-			var distance := cell.length()
-			if distance > WHEEL_RADIUS:
-				continue
-			var color := TYRE
-			if distance > WHEEL_RADIUS - 0.7:
-				color = PixelArt.WHITE
-			elif distance < 1.4:
-				var spoke := fposmod((cell.angle() - _wheel_turn) / TAU * 3, 1.0) < 0.5
-				color = HUBCAP if spoke or distance < 0.6 else HUB_SHADOW
-			PixelArt.dot(self, centre + cell * PixelArt.SIZE, color)
+	var frame := 2 if high_beams else (1 if lights_on else 0)
+	# Only reveal whole rows that have risen above the summoning circle.
+	var size := FRONT_SIZE / PixelArt.SIZE
+	var rows := ceilf((FRONT_SIZE.y / 2 - corner.y) / PixelArt.SIZE)
+	$Front.visible = rows > 0
+	$Front.position = corner
+	$Front.region_rect = Rect2(frame * size.x, 0, size.x, clampf(rows, 1, size.y))
 
 
 ## The glowing circle he rises out of, with runes running round it.
@@ -507,42 +435,9 @@ func _draw_drift_path() -> void:
 
 ## Lines streaming off behind him while he charges.
 func _draw_speed_lines() -> void:
-	var size := PixelArt.bitmap_size(SIDE)
+	var size := SIDE_SIZE
 	for i in 5:
 		var y := (i - 2) * size.y * 0.18
 		var length := size.x * (0.4 + 0.3 * fposmod(_time * 7 + i * 0.37, 1.0))
 		var from := Vector2(-_facing * size.x * 0.55, y)
 		PixelArt.line(self, from, from - Vector2(_facing * length, 0), Color(PixelArt.WHITE, 0.6))
-
-
-## Draws [param shape] with [param corner] at its top-left, mirrored with
-## [param flip], leaving out any rows that start at or below [param clip].
-func _bitmap(shape: Array[String], corner: Vector2, flip: bool, clip := INF) -> void:
-	var width := shape[0].length()
-	for y in shape.size():
-		if corner.y + y * PixelArt.SIZE >= clip:
-			return
-		var row := shape[y]
-		for x in row.length():
-			if PALETTE.has(row[x]):
-				var column := width - 1 - x if flip else x
-				draw_rect(Rect2(corner + Vector2(column, y) * PixelArt.SIZE, Vector2.ONE * PixelArt.SIZE),
-						PALETTE[row[x]])
-
-
-## Fills [param cells] of [param shape] with [param color], following its flip
-## and clip.
-func _fill_cells(cells: Rect2i, color: Color, corner: Vector2, shape: Array[String], flip: bool,
-		clip := INF) -> void:
-	var width := shape[0].length()
-	for y in range(cells.position.y, cells.end.y):
-		if corner.y + y * PixelArt.SIZE >= clip:
-			return
-		for x in range(cells.position.x, cells.end.x):
-			var column := width - 1 - x if flip else x
-			draw_rect(Rect2(corner + Vector2(column, y) * PixelArt.SIZE, Vector2.ONE * PixelArt.SIZE), color)
-
-
-## [param point] in [param shape]'s art pixels, mirrored with [param flip].
-func _flip_point(point: Vector2, shape: Array[String], flip: bool) -> Vector2:
-	return Vector2(shape[0].length() - point.x, point.y) if flip else point

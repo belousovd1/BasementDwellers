@@ -3,18 +3,7 @@ extends Node2D
 ## either side of their parent, tremble, and fade. Call [method start] to set
 ## them going.
 
-## The ゴ symbol, a row of pixels per string.
-const GLYPH: Array[String] = [
-	"        ## ##",
-	"#######  ## ##",
-	"#######       ",
-	"     ##       ",
-	"     ##       ",
-	"     ##       ",
-	"#######       ",
-	"#######       ",
-]
-const COLOR := Color("b050ff")
+const GLYPH := preload("res://Assets/Sprites/Gabe/Attacks/Menacing.png")
 ## Symbols in each run, the step from one to the next (mirrored on the left)
 ## and the delay before each one appears.
 const RUN_LENGTH := 3
@@ -58,13 +47,14 @@ func _draw() -> void:
 		var fade := clampf((lifetime - symbol.age) / (lifetime * 0.4), 0, 1)
 		# Tremble by a pixel.
 		var jitter := Vector2(randi_range(-1, 1), randi_range(-1, 1)) * PixelArt.SIZE / 2
-		PixelArt.bitmap(self, GLYPH, symbol.at + jitter, {"#": Color(COLOR, fade)})
+		var rect := Rect2(symbol.at + jitter, GLYPH.get_size() * PixelArt.SIZE)
+		draw_texture_rect(GLYPH, rect, false, Color(Color.WHITE, fade))
 
 
 func _start_run() -> void:
 	var side := 1.0 if randf() < 0.5 else -1.0
 	var run_start := Vector2(side * randf_range(reach.x, reach.y), randf_range(heights.x, heights.y))
 	if side < 0:
-		run_start.x -= PixelArt.bitmap_size(GLYPH).x
+		run_start.x -= GLYPH.get_width() * PixelArt.SIZE
 	for i in RUN_LENGTH:
 		_symbols.append({"at": run_start + Vector2(side * RUN_STEP.x, RUN_STEP.y) * i, "age": -RUN_DELAY * i})

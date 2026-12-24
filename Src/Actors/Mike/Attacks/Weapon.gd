@@ -11,15 +11,6 @@ const SCREEN_MARGIN := 200.0
 ## The narrowest its hitbox gets, so a row of thin blades leaves no gap the
 ## player could slip through.
 const MIN_HITBOX_WIDTH := 12.0
-## Blender's keyframe diamond, drawn upright just past the weapon's pommel.
-const KEYFRAME: Array[String] = [
-	"  #  ",
-	" #.# ",
-	"#...#",
-	" #.# ",
-	"  #  ",
-]
-const KEYFRAME_PALETTE := {"#": PixelArt.WHITE, ".": PixelArt.GREY}
 
 ## Drawn pointing up, head at the top, like every sprite in the set.
 @export var texture: Texture2D
@@ -48,11 +39,14 @@ func _ready() -> void:
 	if track_player:
 		_aim()
 	rotation = direction.angle() + PI / 2
+	$Keyframe.position.y = size.y / 2 + 16
+	$Keyframe.rotation = -rotation
+	$Keyframe.visible = keyframe and hold_time > 0
 	if hold_time <= 0:
 		_set_off()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if hold_time > 0:
 		hold_time -= delta
 		var rattling := hold_time <= rattle_time
@@ -62,18 +56,11 @@ func _process(delta: float) -> void:
 		if hold_time <= 0:
 			$Sprite2D.position.x = 0
 			_set_off()
-		queue_redraw()
+		$Keyframe.rotation = -rotation
 		return
 	position += direction * speed * delta
 	if not get_viewport_rect().grow(SCREEN_MARGIN).has_point(global_position):
 		queue_free()
-
-
-func _draw() -> void:
-	if not keyframe or hold_time <= 0:
-		return
-	draw_set_transform(Vector2(0, texture.get_height() * pixel_scale / 2 + 16), -rotation)
-	PixelArt.bitmap(self, KEYFRAME, -PixelArt.bitmap_size(KEYFRAME) / 2, KEYFRAME_PALETTE)
 
 
 func _aim() -> void:
@@ -83,5 +70,6 @@ func _aim() -> void:
 
 
 func _set_off() -> void:
+	$Keyframe.hide()
 	if not quiet:
 		$Sound.play()

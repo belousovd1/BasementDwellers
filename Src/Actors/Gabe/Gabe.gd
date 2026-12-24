@@ -12,10 +12,12 @@ extends Boss
 
 
 ## He fights blessed, from the first stage on.
-func start_stage(index: int) -> void:
-	super(index)
+func start_stage(index: int) -> bool:
+	if not super(index):
+		return false
 	if index == 0:
 		bless()
+	return true
 
 
 ## Puts Dunkey's halo over his head, floating down over [param descend_time]

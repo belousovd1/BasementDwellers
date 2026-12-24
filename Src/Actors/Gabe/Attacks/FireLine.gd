@@ -22,7 +22,7 @@ var _time := 0.0
 var _blink := 0.0
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_time += delta
 	if _time >= warn_time:
 		queue_free()

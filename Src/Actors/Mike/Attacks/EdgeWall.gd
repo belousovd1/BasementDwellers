@@ -43,7 +43,7 @@ func _ready() -> void:
 		add_child(hitbox)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	position += direction.normalized() * speed * delta
 	if not get_viewport_rect().grow(SCREEN_MARGIN).has_point(global_position):
 		queue_free()

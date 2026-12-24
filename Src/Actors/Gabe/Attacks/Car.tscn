@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://Src/Actors/Gabe/Attacks/Car.gd" id="1_script"]
 [ext_resource type="AudioStream" path="res://Assets/Sound/SFX/beep.wav" id="2_sound"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Gabe/Attacks/Car.png" id="tex_Sprite2D"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Gabe/Attacks/CarPaint.png" id="tex_Paint"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
 resource_local_to_scene = true
@@ -19,3 +21,11 @@ shape = SubResource("RectangleShape2D_hitbox")
 stream = ExtResource("2_sound")
 volume_db = -10.0
 bus = &"SFX"
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(4, 4)
+texture = ExtResource("tex_Sprite2D")
+
+[node name="Paint" type="Sprite2D" parent="."]
+scale = Vector2(4, 4)
+texture = ExtResource("tex_Paint")

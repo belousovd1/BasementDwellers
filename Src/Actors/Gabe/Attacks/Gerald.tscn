@@ -5,6 +5,11 @@
 [ext_resource type="AudioStream" path="res://Assets/Sound/EssentialGameAudiopack/Sound Effects/AbstractPackSFX/Files/AbstractSfx/42.ogg" id="3_summon"]
 [ext_resource type="AudioStream" path="res://Assets/Sound/SFX/8bit sounds/Explosion 2.wav" id="4_roar"]
 [ext_resource type="AudioStream" path="res://Assets/Sound/SFX/8bit sounds/Noise Select 2.wav" id="5_screech"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Gabe/Attacks/GeraldSide.png" id="tex_Side"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Gabe/Attacks/GeraldWheel.png" id="tex_BackWheel"]
+[ext_resource type="Script" path="res://Src/objects/SteppedSprite.gd" id="steps"]
+
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Gabe/Attacks/GeraldFront.png" id="tex_Front"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
 resource_local_to_scene = true
@@ -37,3 +42,29 @@ bus = &"SFX"
 stream = ExtResource("5_screech")
 volume_db = -8.0
 bus = &"SFX"
+
+[node name="Side" type="Sprite2D" parent="."]
+scale = Vector2(4, 4)
+texture = ExtResource("tex_Side")
+visible = false
+
+[node name="BackWheel" type="Sprite2D" parent="."]
+scale = Vector2(4, 4)
+texture = ExtResource("tex_BackWheel")
+hframes = 20
+vframes = 2
+script = ExtResource("steps")
+frame_starts = PackedFloat64Array(0.0, 0.261799365943454, 0.26179939376159, 0.785398157435008, 0.785398185253143, 1.30899691714005, 1.30899694495819, 1.83259570863161, 1.83259573644974, 2.35619446833665, 2.35619449615479, 2.8797932598282, 2.87979328764634, 3.40339201953325, 3.40339204735138, 3.9269908110248, 3.92699083884294, 4.45058957072985, 4.45058959854798, 4.9741883622214, 4.97418839003953, 5.49778712192644, 5.49778714974458, 6.021385913418, 6.02138594123613)
+
+[node name="FrontWheel" type="Sprite2D" parent="."]
+scale = Vector2(4, 4)
+texture = ExtResource("tex_BackWheel")
+hframes = 20
+vframes = 2
+
+[node name="Front" type="Sprite2D" parent="."]
+scale = Vector2(4, 4)
+texture = ExtResource("tex_Front")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 28, 19)

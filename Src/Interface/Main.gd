@@ -25,10 +25,10 @@ static var _carried_position := 0.0
 ## The [Boss] to fight. It is added behind the arena when the fight starts.
 @export var boss_scene: PackedScene
 
-# The instantiated boss scene is a runtime object; its concrete type is provided by
-# the scene that owns this script, so avoid a hard type reference here to prevent
-# editor errors when the Boss class is not resolvable in this scope.
-var boss
+enum State { TRANSITION, DEFENDING, ATTACKING, DIALOGUE, DYING, VICTORY }
+
+var boss: Boss
+var _state := State.TRANSITION
 
 ## Whether the dialogue before this stage already started its music.
 var _music_started_early := false
@@ -43,24 +43,61 @@ var _music_started_early := false
 
 func _ready() -> void:
 	DeathMenu.fight_scene = scene_file_path
-	boss = boss_scene.instantiate()
+	_set_state(State.TRANSITION)
+	var instance := boss_scene.instantiate() if boss_scene else null
+	if not instance is Boss:
+		if instance:
+			instance.free()
+		_invalid_encounter()
+		return
+	boss = instance
 	boss.position = boss.fight_position
 	boss.scale = boss.fight_scale
 	boss.add_to_group("environment")
 	background.add_sibling(boss)
+	if not boss.valid_configuration():
+		_invalid_encounter()
+		return
 
 	hud.set_max_health(player.max_health)
 	curtain.play("fade_in")
 	boss.attacks_finished.connect(_player_turn)
-	_play_music(boss.music_for_stage(0))
-	boss.start_stage(0)
-	boss.start_talking()
+	_begin_stage(0)
+
+
+func _invalid_encounter() -> void:
+	push_error("Cannot start encounter in %s" % scene_file_path)
+	get_tree().change_scene_to_file.call_deferred("res://Src/Interface/Menus/MainMenu.tscn")
+
+
+func _begin_stage(index: int) -> void:
+	var stage_music := boss.music_for_stage(index)
+	if stage_music and not _music_started_early:
+		_play_music(stage_music)
+	_music_started_early = false
+	_set_state(State.DEFENDING)
+	if not boss.start_stage(index):
+		_set_state(State.TRANSITION)
+		_invalid_encounter()
+		return
+	if _state == State.DEFENDING:
+		boss.start_talking()
+
+
+func _set_state(next: State) -> void:
+	_state = next
+	player.set_defending(next == State.DEFENDING)
+	# Leave the heart visible for its death animation.
+	if next != State.DYING:
+		get_tree().call_group("defense", "show" if next == State.DEFENDING else "hide")
 
 
 func _player_turn() -> void:
+	if _state != State.DEFENDING:
+		return
+	_set_state(State.ATTACKING)
 	boss.stop_talking()
-	get_tree().call_group("defense", "hide")
-	boss.stage.on_player_turn_started()
+	boss.stage.finish_round()
 
 	var attack_bar := AttackBarScene.instantiate()
 	attack_bar.position = ATTACK_BAR_POSITION
@@ -75,16 +112,16 @@ func _player_turn() -> void:
 		_end_stage()
 		return
 	boss.stage.on_player_turn_ended(boss.health)
-	get_tree().call_group("defense", "show")
-	boss.stage.resume()
+	_set_state(State.DEFENDING)
 	boss.play_idle()
 	boss.start_talking()
+	boss.stage.resume()
 
 
 ## The boss has been beaten for this stage: it talks, then the next stage
 ## starts or it dies.
 func _end_stage() -> void:
-	get_tree().call_group("defense", "hide")
+	_set_state(State.DIALOGUE)
 	boss.play_idle()
 	boss.scale = boss.dialogue_scale
 	boss.position = boss.dialogue_position
@@ -93,7 +130,7 @@ func _end_stage() -> void:
 		music.stop()
 
 	var dialogue: DialogueBox = DialogueBoxScene.instantiate()
-	dialogue.dialogue_path = boss.stage_end_dialogues[boss.stage_index]
+	dialogue.dialogue_path = boss.current_dialogue()
 	dialogue.line_event.connect(_on_dialogue_event)
 	add_child(dialogue)
 	await dialogue.finished
@@ -105,25 +142,24 @@ func _end_stage() -> void:
 
 
 func _next_stage() -> void:
+	_set_state(State.TRANSITION)
 	curtain.play("fade_out")
 	await curtain.animation_finished
 	curtain.play("fade_in")
 	boss.scale = boss.fight_scale
 	boss.position = boss.fight_position
+	# Preview the arena during the fade without accepting movement or damage.
 	get_tree().call_group("defense", "show")
 	await get_tree().create_timer(2).timeout
-	boss.start_stage(boss.stage_index + 1)
-	boss.start_talking()
-	var stage_music: AudioStream = boss.music_for_stage(boss.stage_index)
-	if stage_music and not _music_started_early:
-		_play_music(stage_music)
-	_music_started_early = false
+	if _state != State.TRANSITION:
+		return
+	_begin_stage(boss.stage_index + 1)
 
 
 ## A line of the dialogue between stages with a "music" event starts the next
 ## stage's music there and then, rather than when the stage begins.
 func _on_dialogue_event(event: String) -> void:
-	if event != "music":
+	if _state != State.DIALOGUE or event != "music":
 		return
 	var next_music: AudioStream = boss.music_for_stage(boss.stage_index + 1)
 	if next_music:
@@ -132,6 +168,7 @@ func _on_dialogue_event(event: String) -> void:
 
 
 func _boss_dies() -> void:
+	_set_state(State.VICTORY)
 	await boss.die()
 	# Beating a boss unlocks the next one on the Load screen.
 	Progress.unlock(boss.next_scene)
@@ -180,6 +217,7 @@ func _on_player_hit(health: int) -> void:
 
 
 func _on_player_died() -> void:
+	_set_state(State.DYING)
 	music.stop()
 	get_tree().call_group("environment", "queue_free")
 

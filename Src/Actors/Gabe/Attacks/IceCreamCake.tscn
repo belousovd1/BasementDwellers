@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://Src/Actors/Gabe/Attacks/IceCreamCake.gd" id="1_script"]
 [ext_resource type="AudioStream" path="res://Assets/Sound/SFX/8bit sounds/Shoot 2.wav" id="2_shot"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Gabe/Attacks/IceCreamCake.png" id="tex_Sprite2D"]
 
 [node name="IceCreamCake" type="Node2D"]
 script = ExtResource("1_script")
@@ -11,3 +12,8 @@ stream = ExtResource("2_shot")
 volume_db = -14.0
 max_polyphony = 3
 bus = &"SFX"
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(4, 4)
+texture = ExtResource("tex_Sprite2D")
+hframes = 2

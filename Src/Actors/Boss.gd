@@ -67,21 +67,50 @@ func _ready() -> void:
 	play_idle()
 
 
+func valid_configuration() -> bool:
+	if stages.is_empty() or not ResourceLoader.exists(next_scene, "PackedScene"):
+		push_error("%s requires stages and a valid next scene (%s)" % [name, next_scene])
+		return false
+	for i in stages.size():
+		if not stages[i] or not stages[i].can_instantiate():
+			push_error("%s has no usable stage %d" % [name, i + 1])
+			return false
+		if i >= stage_end_dialogues.size() or not FileAccess.file_exists(stage_end_dialogues[i]):
+			push_warning("%s stage %d has no readable dialogue" % [name, i + 1])
+	if stage_end_dialogues.size() > stages.size() or stage_music.size() > stages.size():
+		push_warning("%s has unused stage dialogue or music entries" % name)
+	return true
+
+
+func current_dialogue() -> String:
+	return stage_end_dialogues[stage_index] if 0 <= stage_index and stage_index < stage_end_dialogues.size() else ""
+
+
 ## Replaces the current stage with stage [param index] (0-based) at full health.
-func start_stage(index: int) -> void:
+func start_stage(index: int) -> bool:
+	if index < 0 or index >= stages.size() or not stages[index]:
+		return false
+	var instance := stages[index].instantiate()
+	if not instance is BossStage:
+		if instance:
+			instance.free()
+		push_error("%s stage %d must extend BossStage" % [name, index + 1])
+		return false
 	if stage:
-		stage.queue_free()
+		end_stage()
 	stage_index = index
 	health = MAX_HEALTH
-	stage = stages[index].instantiate()
+	stage = instance
 	stage.attacks_finished.connect(attacks_finished.emit)
 	add_child(stage)
 	if is_final_stage():
 		power_up()
+	return true
 
 
 ## Removes the stage, along with everything it spawned.
 func end_stage() -> void:
+	stage.attacks_finished.disconnect(attacks_finished.emit)
 	stage.queue_free()
 	stage = null
 
@@ -92,7 +121,7 @@ func is_final_stage() -> bool:
 
 ## The music stage [param index] starts, or null if it keeps the music playing.
 func music_for_stage(index: int) -> AudioStream:
-	return stage_music[index] if index < stage_music.size() else null
+	return stage_music[index] if 0 <= index and index < stage_music.size() else null
 
 
 func take_damage(amount: int) -> void:
@@ -107,10 +136,9 @@ func is_defeated() -> bool:
 ## second-to-last stage powers the boss up, so it talks in its final look;
 ## beating the last one removes it.
 func on_stage_beaten() -> void:
+	end_stage()
 	if stage_index == stages.size() - 2:
 		power_up()
-	elif is_final_stage():
-		end_stage()
 
 
 ## Switches the boss to its final-stage look, which it keeps from then on.

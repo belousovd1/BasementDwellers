@@ -61,9 +61,10 @@ func _ready() -> void:
 		var button := MenuButtonScene.instantiate()
 		button.label = boss.name
 		button.pressed.connect(_on_boss_pressed.bind(boss.scene))
-		button.mouse_entered.connect(_show.bind(boss))
+		button.focus_entered.connect(_show.bind(boss))
+		button.mouse_entered.connect(button.grab_focus)
 		_buttons.add_child(button)
-	_show(BOSSES[0])
+	_buttons.get_child(0).grab_focus()
 
 
 ## Shows [param boss]'s picture and line.

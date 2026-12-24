@@ -3,25 +3,6 @@ extends Projectile
 ## strawberry, fudge and whipped cream with a cherry on top. It flies in a
 ## straight line, wobbling, and frees itself once it is well off the screen.
 
-## The slice, a row of pixels per string, centred on the projectile.
-const SHAPE: Array[String] = [
-	"     #    ",
-	"   ##r#   ",
-	" ##wwww## ",
-	"#wwwwwwww#",
-	"#ffffffff#",
-	"#ppPppppp#",
-	"#vvvvvvvv#",
-	"#bbbbbbbb#",
-	" ######## ",
-]
-## The cake in black and white: # outline, r cherry, w whipped cream,
-## f fudge, p strawberry ice cream and P the berries in it, v vanilla ice cream
-## and b the cookie crumb base.
-const PALETTE := {
-	"#": Color.WHITE, "r": Color.BLACK, "w": Color.WHITE, "f": Color.BLACK,
-	"p": Color(0.72, 0.72, 0.74), "P": PixelArt.GREY, "v": Color.WHITE, "b": PixelArt.GREY,
-}
 ## How far off the screen it can go before it is freed.
 const SCREEN_MARGIN := 200.0
 
@@ -31,16 +12,10 @@ var direction := Vector2.RIGHT
 var _time := 0.0
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_time += delta
 	position += direction.normalized() * speed * delta
-	queue_redraw()
+	$Sprite2D.position.y = roundf(sin(_time * 18.0)) * PixelArt.SIZE / 2
+	$Sprite2D.flip_h = fmod(_time, 0.4) < 0.2
 	if not get_viewport_rect().grow(SCREEN_MARGIN).has_point(global_position):
 		queue_free()
-
-
-func _draw() -> void:
-	var corner := -PixelArt.bitmap_size(SHAPE) / 2
-	# A wobble as it flies, mirrored now and then, so it looks to tumble.
-	corner.y += roundf(sin(_time * 18.0)) * PixelArt.SIZE / 2
-	PixelArt.bitmap(self, SHAPE, corner, PALETTE, fmod(_time, 0.4) < 0.2)

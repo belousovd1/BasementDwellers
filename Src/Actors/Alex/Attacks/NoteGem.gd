@@ -3,15 +3,6 @@ extends Projectile
 ## first, blinking, then it drops down the lane and frees itself off the
 ## screen.
 
-const SHAPE: Array[String] = [
-	"   ##########   ",
-	"  #cccccccccc#  ",
-	" #cccwwwwwwccc# ",
-	"#cccwwwwwwwwccc#",
-	" #cccwwwwwwccc# ",
-	"  #cccccccccc#  ",
-	"   ##########   ",
-]
 ## The highway's lane colours, left to right.
 const LANE_COLORS: Array[Color] = [
 	Color("3cc83c"), Color("e83030"), Color("f7d13c"), Color("2f9bf0"), Color("f5872b"),
@@ -33,15 +24,17 @@ var _time := 0.0
 
 func _ready() -> void:
 	_hitbox.disabled = true
+	$Sprite2D.frame = lane % LANE_COLORS.size()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_time += delta
 	if _time < warn_time:
 		queue_redraw()
 		return
 	if _hitbox.disabled:
 		_hitbox.disabled = false
+		$Sprite2D.visible = true
 		queue_redraw()
 	position.y += speed * delta
 	if not get_viewport_rect().grow(SCREEN_MARGIN).has_point(global_position):
@@ -55,6 +48,3 @@ func _draw() -> void:
 		draw_rect(beam, Color(color, 0.16))
 		PixelArt.line(self, beam.position, Vector2(beam.position.x, beam.end.y), color, 1, 3)
 		PixelArt.line(self, Vector2(beam.end.x, beam.position.y), beam.end, color, 1, 3)
-	if _time >= warn_time:
-		PixelArt.bitmap(self, SHAPE, -PixelArt.bitmap_size(SHAPE) / 2,
-				{"#": PixelArt.WHITE, "c": color, "w": PixelArt.WHITE})

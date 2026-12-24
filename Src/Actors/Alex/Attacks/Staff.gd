@@ -5,23 +5,6 @@ extends Node2D
 
 ## Heights of the five lines, top to bottom, in arena space.
 const LINES: Array[float] = [-160, -80, 0, 80, 160]
-const CLEF: Array[String] = [
-	"    ##  ",
-	"   #  # ",
-	"   #  # ",
-	"   # #  ",
-	"   ##   ",
-	"  ##    ",
-	" # #    ",
-	"#  ###  ",
-	"# # # # ",
-	"#  #  # ",
-	" # #  # ",
-	"  ####  ",
-	"   #    ",
-	" # #    ",
-	"  #     ",
-]
 const FADE_TIME := 0.4
 
 ## Half the staff's length, in pixels.
@@ -31,18 +14,18 @@ const FADE_TIME := 0.4
 var _time := 0.0
 
 
-func _process(delta: float) -> void:
+func _ready() -> void:
+	$Sprite2D.position.x = -half_length - ($Sprite2D.texture.get_width() / 2.0 + 1) * PixelArt.SIZE
+	modulate.a = 0.0
+
+
+func _physics_process(delta: float) -> void:
 	_time += delta
 	if _time > duration + FADE_TIME:
 		queue_free()
-	queue_redraw()
+	modulate.a = clampf(minf(_time, duration + FADE_TIME - _time) / FADE_TIME, 0, 1)
 
 
 func _draw() -> void:
-	var fade := clampf(minf(_time, duration + FADE_TIME - _time) / FADE_TIME, 0, 1)
-	var color := Color(PixelArt.GREY, fade)
 	for y in LINES:
-		PixelArt.line(self, Vector2(-half_length, y), Vector2(half_length, y), color, 1, 4)
-	var clef_size := PixelArt.bitmap_size(CLEF)
-	PixelArt.bitmap(self, CLEF, Vector2(-half_length - clef_size.x - PixelArt.SIZE, -clef_size.y / 2),
-			{"#": Color(PixelArt.WHITE, fade)})
+		PixelArt.line(self, Vector2(-half_length, y), Vector2(half_length, y), PixelArt.GREY, 1, 4)

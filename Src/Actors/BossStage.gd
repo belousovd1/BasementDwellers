@@ -26,6 +26,14 @@ func resume() -> void:
 	pass
 
 
+## Clear surviving hazards even if the next round starts in the same stage.
+func finish_round() -> void:
+	for area in find_children("*", "Area2D", true, false):
+		if area is Projectile:
+			area.retire()
+	on_player_turn_started()
+
+
 ## Called when the player's attack bar appears.
 func on_player_turn_started() -> void:
 	pass
@@ -38,17 +46,12 @@ func on_player_turn_ended(_boss_health: int) -> void:
 
 ## Waits [param seconds]. The timer is a child of the stage, so if the stage is
 ## freed mid-round the waiting attack sequence is simply dropped.
-##
-## With [param before_update], the timer ticks in the physics step, so the wait
-## ends before nodes update that frame and anything spawned next moves and spins
-## in that same frame. The row volleys were tuned to that timing: without it
-## their spinning paintbrushes cross the arena a frame behind, visibly tilted.
-func wait(seconds: float, before_update := false) -> void:
+## Keep attack timing and projectile motion on the same fixed clock.
+func wait(seconds: float) -> void:
 	var timer := Timer.new()
 	timer.one_shot = true
 	timer.wait_time = seconds
-	if before_update:
-		timer.process_callback = Timer.TIMER_PROCESS_PHYSICS
+	timer.process_callback = Timer.TIMER_PROCESS_PHYSICS
 	add_child(timer)
 	timer.start()
 	await timer.timeout

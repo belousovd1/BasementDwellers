@@ -52,31 +52,6 @@ static func outline(canvas: CanvasItem, rect: Rect2, color: Color) -> void:
 	line(canvas, Vector2(a.x, b.y), a, color)
 
 
-## A picture drawn from strings, one per row of pixels. Each character is looked
-## up in [param palette] for its colour; characters missing from it, such as
-## spaces, are left clear. [param at] is the top-left corner. With
-## [param flip], the picture is mirrored left to right.
-static func bitmap(canvas: CanvasItem, rows: Array[String], at: Vector2, palette: Dictionary,
-		flip := false) -> void:
-	var width := 0
-	for row in rows:
-		width = maxi(width, row.length())
-	for y in rows.size():
-		var row := rows[y]
-		for x in row.length():
-			if palette.has(row[x]):
-				var column := width - 1 - x if flip else x
-				canvas.draw_rect(Rect2(at + Vector2(column, y) * SIZE, Vector2.ONE * SIZE), palette[row[x]])
-
-
-## The size of a picture drawn by [method bitmap], in screen pixels.
-static func bitmap_size(rows: Array[String]) -> Vector2:
-	var width := 0
-	for row in rows:
-		width = maxi(width, row.length())
-	return Vector2(width, rows.size()) * SIZE
-
-
 ## Pixel [param cell] covers [code]cell * SIZE[/code] to [code](cell + 1) * SIZE[/code].
 ## A wider square grows around it, and to the right and down when [param width]
 ## is even.

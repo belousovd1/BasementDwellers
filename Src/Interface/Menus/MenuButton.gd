@@ -18,9 +18,11 @@ func _ready() -> void:
 	_label.text = label
 	if Engine.is_editor_hint():
 		return
+	focus_entered.connect(_set_highlighted.bind(true))
+	focus_exited.connect(_set_highlighted.bind(false))
 	mouse_entered.connect(_set_highlighted.bind(true))
 	mouse_exited.connect(_set_highlighted.bind(false))
 
 
 func _set_highlighted(highlighted: bool) -> void:
-	_label.self_modulate = HOVER_COLOR if highlighted else Color.WHITE
+	_label.self_modulate = HOVER_COLOR if highlighted or has_focus() or is_hovered() else Color.WHITE

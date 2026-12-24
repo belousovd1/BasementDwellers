@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://Src/Actors/Gabe/Attacks/AppleLogo.gd" id="1_script"]
 [ext_resource type="AudioStream" path="res://Assets/Sound/SFX/swish-7.wav" id="2_sound"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Gabe/Attacks/AppleLogo.png" id="tex_Sprite2D"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_hitbox"]
 radius = 18.0
@@ -21,3 +22,8 @@ stream = ExtResource("2_sound")
 volume_db = -16.0
 autoplay = true
 bus = &"SFX"
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(4, 4)
+texture = ExtResource("tex_Sprite2D")
+hframes = 2

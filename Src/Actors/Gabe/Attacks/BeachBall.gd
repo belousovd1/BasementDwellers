@@ -12,9 +12,8 @@ const FADE_TIME := 0.8
 ## Ghost arms trailing behind each arm, and the angle between them.
 const GHOSTS := 3
 const GHOST_STEP := 0.14
-## Radius of each dot's hitbox, and of the pinwheel, in pixels.
+## Radius of each dot's hitbox, in pixels.
 const DOT_RADIUS := 9.0
-const WHEEL_RADIUS := 20.0
 
 ## Dots in each arm, counting the pinwheel, and the gap between them.
 @export var dot_count := 9
@@ -33,6 +32,7 @@ var _hitboxes: Array[CollisionShape2D] = []
 
 
 func _ready() -> void:
+	_update_wheel()
 	for _dot in arms * dot_count:
 		var circle := CircleShape2D.new()
 		circle.radius = DOT_RADIUS
@@ -43,7 +43,7 @@ func _ready() -> void:
 		_hitboxes.append(hitbox)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var was_spinning := _is_spinning()
 	_time += delta
 	if _is_spinning():
@@ -58,17 +58,17 @@ func _process(delta: float) -> void:
 			var hitbox := _hitboxes[arm * dot_count + i]
 			hitbox.position = _dot_position(arm, i, 0.0)
 			hitbox.disabled = not _is_spinning()
+	_update_wheel()
 	queue_redraw()
 
 
 func _draw() -> void:
 	if not _is_spinning():
 		# Fading in or out: a dim wheel and dots, blinking.
-		if fmod(_time, 0.2) < 0.1:
+		if $Dim.visible:
 			for arm in arms:
 				for i in range(1, dot_count):
 					PixelArt.dot(self, _dot_position(arm, i, 0.0), PixelArt.GREY, 2)
-			_draw_wheel(true)
 		return
 	var behind := -signf(turn_speed) * GHOST_STEP
 	for arm in arms:
@@ -78,22 +78,12 @@ func _draw() -> void:
 				PixelArt.dot(self, _dot_position(arm, i, behind * ghost), color, 2)
 		for i in range(1, dot_count):
 			PixelArt.dot(self, _dot_position(arm, i, 0.0), _dot_color(arm, i), 3)
-	_draw_wheel(false)
 
 
-## The pinwheel in the middle, its wedges turning with the arms.
-func _draw_wheel(dim: bool) -> void:
-	var cells := ceili(WHEEL_RADIUS / PixelArt.SIZE)
-	for y in range(-cells, cells):
-		for x in range(-cells, cells):
-			var at := (Vector2(x, y) + Vector2(0.5, 0.5)) * PixelArt.SIZE
-			if at.length() > WHEEL_RADIUS:
-				continue
-			var wedge := posmod(floori((at.angle() - _angle) / TAU * COLORS.size()), COLORS.size())
-			var color := PixelArt.GREY if dim else COLORS[wedge]
-			if at.length() > WHEEL_RADIUS - PixelArt.SIZE:
-				color = PixelArt.WHITE if not dim else color
-			PixelArt.dot(self, at, color)
+func _update_wheel() -> void:
+	$Sprite2D.visible = _is_spinning()
+	$Dim.visible = not _is_spinning() and fmod(_time, 0.2) < 0.1
+	$Sprite2D.show_angle(_angle)
 
 
 func _dot_color(arm: int, index: int) -> Color:

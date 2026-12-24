@@ -8,7 +8,7 @@ extends Projectile
 var direction := Vector2.ZERO
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	rotate(spin_speed * delta)
 	position += direction.normalized() * speed * delta
 

@@ -41,6 +41,7 @@ const BANDS: Array[Dictionary] = [
 
 var _time := 0.0
 var _struck := false
+var _armed := false
 var _strike_time := 0.0
 var _band := {}
 ## The indicator's distance from the middle in pixels, a whole art pixel at a
@@ -53,19 +54,27 @@ var _trail: Array[float] = []
 
 func _ready() -> void:
 	_rating.hide()
+	_armed = not Input.is_action_pressed("ui_accept")
 	_offset = _sweep(0.0) * HALF_WIDTH * PixelArt.SIZE
 	# Open out from a line, like a window.
 	scale.y = 0.0
 	create_tween().tween_property(self, "scale:y", 1.0, OPEN_TIME)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if _struck:
+		return
+	if event.is_action_released("ui_accept"):
+		_armed = true
+	elif _armed and event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		_strike()
+
+
 func _process(delta: float) -> void:
 	if _struck:
 		_strike_time += delta
 		queue_redraw()
-		return
-	if Input.is_action_pressed("ui_accept"):
-		_strike()
 		return
 	_time += delta
 	_trail.push_front(_offset)

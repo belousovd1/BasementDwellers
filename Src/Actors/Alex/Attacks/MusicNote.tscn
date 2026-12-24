@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://Src/Actors/Alex/Attacks/MusicNote.gd" id="1_script"]
 [ext_resource type="AudioStream" path="res://Assets/Sound/SFX/8bit sounds/Select 2.wav" id="2_sound"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Alex/Attacks/EighthNote.png" id="tex_Sprite2D"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_hitbox"]
 radius = 14.0
@@ -20,3 +21,9 @@ stream = ExtResource("2_sound")
 volume_db = -18.0
 autoplay = true
 bus = &"SFX"
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(4, 4)
+texture = ExtResource("tex_Sprite2D")
+centered = false
+position = Vector2(-10, -38)

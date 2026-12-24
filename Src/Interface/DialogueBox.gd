@@ -39,8 +39,54 @@ var _skip_requested := false
 
 func _ready() -> void:
 	_text.install_effect(RageEffect.new())
-	_lines = JSON.parse_string(FileAccess.get_file_as_string(dialogue_path))
+	_lines = _read_dialogue()
+	if _lines.is_empty():
+		# Callers start awaiting finished immediately after add_child returns.
+		set_process_unhandled_input(false)
+		_finish.call_deferred()
+		return
 	_show_next_line()
+
+
+func _read_dialogue() -> Array:
+	var file := FileAccess.open(dialogue_path, FileAccess.READ) if dialogue_path else null
+	if not file:
+		push_warning("Cannot open dialogue '%s'" % dialogue_path)
+		return []
+	var json := JSON.new()
+	if json.parse(file.get_as_text()) != OK:
+		push_warning("%s line %d: %s" % [dialogue_path, json.get_error_line(), json.get_error_message()])
+		return []
+	if not json.data is Array or json.data.is_empty():
+		push_warning("Expected a nonempty dialogue array in %s" % dialogue_path)
+		return []
+	var valid := []
+	for i in json.data.size():
+		var line: Variant = json.data[i]
+		if _valid_line(line):
+			valid.append(line)
+		else:
+			push_warning("Skipping invalid entry %d in %s" % [i + 1, dialogue_path])
+	return valid
+
+
+func _valid_line(line: Variant) -> bool:
+	if not line is Dictionary or not line.get("name") is String or not line.get("text") is String:
+		return false
+	if line.name.strip_edges().is_empty() or line.text.strip_edges().is_empty():
+		return false
+	if not line.get("event", "") is String:
+		return false
+	var delay: Variant = line.get("time")
+	if delay is String and delay.is_valid_float():
+		delay = delay.to_float()
+	return (delay is int or delay is float) and is_finite(delay) and delay > 0
+
+
+func _finish() -> void:
+	set_process_unhandled_input(false)
+	finished.emit()
+	queue_free()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -55,8 +101,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _show_next_line() -> void:
 	_line_index += 1
 	if _line_index >= _lines.size():
-		finished.emit()
-		queue_free()
+		_finish()
 		return
 
 	var line: Dictionary = _lines[_line_index]

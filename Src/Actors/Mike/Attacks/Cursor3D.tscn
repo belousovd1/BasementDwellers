@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://Src/Actors/Mike/Attacks/Cursor3D.gd" id="1_script"]
 [ext_resource type="AudioStream" path="res://Assets/Sound/SFX/beep.wav" id="2_sound"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Mike/Attacks/Cursor3D.png" id="tex_Sprite2D"]
 
 [node name="Cursor3D" type="Node2D"]
 script = ExtResource("1_script")
@@ -10,3 +11,7 @@ script = ExtResource("1_script")
 stream = ExtResource("2_sound")
 volume_db = -12.0
 bus = &"SFX"
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(4, 4)
+texture = ExtResource("tex_Sprite2D")

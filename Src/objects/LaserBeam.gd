@@ -14,8 +14,15 @@ var armed := false
 @onready var _ray: RayCast2D = $RayCast2D
 
 
-func _process(_delta: float) -> void:
-	if not armed:
+func cancel() -> void:
+	armed = false
+	$AnimationPlayer.stop()
+	_ray.target_position = Vector2.ZERO
+	hide()
+
+
+func _physics_process(_delta: float) -> void:
+	if not armed or _ray.target_position.is_zero_approx():
 		return
 	var target := _ray.get_collider()
 	if target and target.has_method("take_hit"):

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Src/Actors/Gabe/Attacks/CakeSlice.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Gabe/Attacks/CakeSlice.png" id="tex_Sprite2D"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_hitbox"]
 radius = 14.0
@@ -13,3 +14,8 @@ script = ExtResource("1_script")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_hitbox")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(4, 4)
+texture = ExtResource("tex_Sprite2D")
+flip_h = true

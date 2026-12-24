@@ -31,7 +31,7 @@ func start() -> void:
 	resume()
 
 
-func _process(_delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	_cursor.target = player_position()
 
 

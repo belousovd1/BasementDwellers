@@ -14,7 +14,7 @@ func _ready() -> void:
 		get_child(gap_index).queue_free()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	position += direction.normalized() * speed * delta
 	# The paintbrushes free themselves off-screen; drop the empty row too.
 	if get_child_count() == 0:

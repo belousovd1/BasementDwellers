@@ -34,7 +34,6 @@ BasementDwellers is a small Godot game made for friends: bullet-hell style boss 
   - Volumes are linear, 0 to 1.
 - There are no automated tests. To check changes headlessly, use the console binary: `Godot_v4.7.2-stable_win64_console.exe --headless --path . <scene.tscn> --quit-after <frames>` runs a scene and prints script errors. Run `--headless --import` first after adding a `class_name`, so it is registered. Scripts run with `-s` don't get autoloads, so code that uses `Settings` has to be tested from a scene.
 - Driving the fight end to end needs a throwaway `extends SceneTree` script run with `-s` and `--fixed-fps 60`, which makes runs deterministic. Inject `ui_accept` from a `process_frame` handler with `Input.parse_input_event` followed by `Input.flush_buffered_events()`. That is how real input arrives, at the start of a frame, and it reaches both polling code and `_unhandled_input`.
-- `Assets/PracAnim/ShaderTester.tscn` references a missing `boyz.png`. This was already broken in Godot 3, and the scene is scratch.
 
 ## Scene flow
 
@@ -70,9 +69,9 @@ A boss scene also needs an `AnimationPlayer` with `idle` and `hit` animations, a
      - `Mike/Attacks/Weapon.gd` flies head first, and can hang first: tracking the player, rattling as a warning, wearing a Blender keyframe.
      - `Mike/Attacks/Slash.gd` swings one round a pivot after a dashed outline of the sector it will sweep. Its hitbox is the slice swept since the last physics frame, so the fast swing can't skip over the player.
      - The round avoids the thrown weapons and crossfire the other bosses use. It has a keyframe volley (weapons load on a slow beat, then play back as a rapid stream, each re-aimed), slashes, rings that close round the player and fire all at once, and rows of one blade arrayed across the arena.
-   - Their other attacks are drawn in code as chunky pixels with `Src/objects/PixelArt.gd`, so they need no sprites. Rectangles that warn before they hurt (loop cuts, render tiles) extend `Src/objects/WarningZone.gd`, and projectiles that bounce round the arena (the tyres in Rafi's fight, Alex's records) extend `Src/objects/Bouncer.gd`. Pictures such as Gabe's apples and cars are drawn from strings with `PixelArt.bitmap()`. `GabeStage.spawn_apple_shot()` marks a path with a blinking line of fire (`Gabe/Attacks/FireLine.gd`, harmless), then fires a fast apple down it; stage 1 fires them in quick succession. Stage 2 is his garage: thrown wrenches (`Wrench`), a test drive and rush hour through the traffic lanes, and ice cream cakes (`IceCreamCake`, harmless) on the walls shooting `CakeSlice`s.
-2. **Player's turn.** `Main._player_turn()` hides the `"defense"` group and calls `stage.on_player_turn_started()`. It then spawns `AttackBar` and awaits its `struck(damage)` signal, awaits `boss.play_hit()`, and applies the damage.
-   - `AttackBar.gd` draws the bar itself in pixel art and rates the hit. Its sweep (`PERIOD`, `FAST_PERIOD`) and damage bands (`BANDS`) are constants at the top; the damage falls linearly from 100 in the middle to 0 at the ends. The indicator starts at the right-hand end, so there is no free hit when the bar appears.
+   - Attack sprites live in `Assets/Sprites/<boss>/Attacks/`. Edit the PNGs directly, keeping their frame dimensions and order. Each art pixel covers four screen pixels before parent scaling. `SteppedSprite.gd` selects frames by rotation angle or animation progress. The frame starts in each scene run left to right, then top to bottom. `PixelArt.gd` still draws moving geometry such as aimed lines and wireframe edges. Rectangles that warn before they hurt (loop cuts, render tiles) extend `Src/objects/WarningZone.gd`, and projectiles that bounce round the arena (the tyres in Rafi's fight, Alex's records) extend `Src/objects/Bouncer.gd`. `GabeStage.spawn_apple_shot()` marks a path with a blinking line of fire (`Gabe/Attacks/FireLine.gd`, harmless), then fires a fast apple down it; stage 1 fires them in quick succession. Stage 2 is his garage: thrown wrenches (`Wrench`), a test drive and rush hour through the traffic lanes, and ice cream cakes (`IceCreamCake`, harmless) on the walls shooting `CakeSlice`s.
+2. **Player's turn.** `Main._player_turn()` freezes the heart, hides the `"defense"` group and calls `stage.finish_round()` to retire projectiles and run `on_player_turn_started()`. It then spawns `AttackBar` and awaits its `struck(damage)` signal, awaits `boss.play_hit()`, and applies the damage.
+   - `AttackBar.gd` draws the bar itself in pixel art and rates the hit. Its sweep (`PERIOD`, `FAST_PERIOD`) and damage bands (`BANDS`) are constants at the top; the damage falls linearly from 100 in the middle to 0 at the ends. The indicator starts at the right-hand end and requires a fresh Accept press.
    - Each boss's `hit` animation drives its `Hit` node (`Src/objects/HitSpark.gd`) through frames 2 to 15, which draw the strike in white pixels: a ring with a slice through it, then a thick zigzag lightning bolt along the slice that flickers once, thins and throws off a few sparks. Its per-frame tables are at the top of the script. Mitch's is scaled to undo his 1.8x, so its pixels match the others'. The other bosses blink during the hit.
 3. **After the turn.** If the boss survives, Main calls `stage.on_player_turn_ended(health)` and then `stage.resume()`. At 50 health or less, both final stages get harder:
    - Mitch's stage 3 pauses Malocchio's laser during the turn and restarts it afterwards, switching to rapid fire.
@@ -87,7 +86,7 @@ A boss scene also needs an `AnimationPlayer` with `idle` and `hit` animations, a
 - `"environment"`: freed when the player dies.
 - `"player"`: lets Malocchio find the player without node paths.
 
-**Damage:** `Player.take_hit(damage)` is the only way to hurt the player. It respects the invincibility timer, and a hidden player (during their turn and the dialogue between stages) can't be hit.
+**Damage:** `Player.take_hit(damage)` is the only way to hurt the player. During defense the player checks overlapping projectiles each physics tick, including ongoing contact after invincibility expires. Movement and damage are disabled outside defense.
 - Projectiles extend `Src/objects/Projectile.gd` (`class_name Projectile`, with a `damage` export) and sit on the "Projectiles" layer, which `ProjectileDetector` watches.
 - Malocchio's laser calls `take_hit` on whatever its RayCast2D touches.
 - The player emits `hit(health)`, which Main uses for camera shake and the HUD, and `died`.
@@ -116,7 +115,7 @@ A boss scene also needs an `AnimationPlayer` with `idle` and `hit` animations, a
 
 ## Misc
 
-- `export_presets.cfg` defines Windows Desktop and HTML5 exports. The HTML5 export goes into the author's GitHub Pages repo, using a relative path outside this repo.
+- `export_presets.cfg` defines Windows Desktop and HTML5 exports. Run `python scripts/sync_exports.py` after adding or moving resources to refresh the selected files for both presets. The HTML5 export goes into the author's GitHub Pages repo, using a relative path outside this repo.
 - `Assets/PracAnim/` and `scripts/ReflectCurve.py` are scratch or experimental files, not part of the game.
 - `Assets/Sprites/Mike/mike.png` is the Mike layer of `mike-boss.ase`, exported at full canvas size (96×128). To re-export it, hide the Gabe layer and export the canvas. The Mike layer is set to 75 opacity in the `.ase`, so set it back to full first.
 - `Assets/Sprites/Alex/alex.png` is generated by `scripts/alex_sprite.py`: cap, round glasses, hoodie, shorts and a white electric guitar. It and `rafi_sprite.py` share their shape-and-outline code in `scripts/pixel_figure.py`.

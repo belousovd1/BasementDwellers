@@ -6,3 +6,8 @@ extends Area2D
 ## ProjectileDetector watches; the player then reads [member damage].
 
 @export var damage := 20
+
+
+## Called when defense ends. Some hazards have a harmless exit animation.
+func retire() -> void:
+	queue_free()

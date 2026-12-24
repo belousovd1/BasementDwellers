@@ -20,7 +20,7 @@ func _ready() -> void:
 	_hitbox.disabled = true
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var was_active := is_active()
 	_time += delta
 	if is_active() and not was_active:

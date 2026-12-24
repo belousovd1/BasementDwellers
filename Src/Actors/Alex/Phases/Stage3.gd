@@ -12,7 +12,6 @@ const NOTE_COLORS: Array[Color] = [
 const ENRAGE_HEALTH := 50
 
 var rng := RandomNumberGenerator.new()
-var _records: Array[Bouncer] = []
 var _record_count := 2
 var _speed := 1.0
 
@@ -44,13 +43,6 @@ func resume() -> void:
 	attacks_finished.emit()
 
 
-func on_player_turn_started() -> void:
-	for record in _records:
-		if is_instance_valid(record):
-			record.queue_free()
-	_records.clear()
-
-
 func on_player_turn_ended(boss_health: int) -> void:
 	if boss_health <= ENRAGE_HEALTH:
 		_record_count = RECORD_STARTS.size()
@@ -62,4 +54,4 @@ func on_player_turn_ended(boss_health: int) -> void:
 func _launch_records() -> void:
 	for i in _record_count:
 		var corner := RECORD_STARTS[i]
-		_records.append(spawn_vinyl(corner * (ARENA_HALF_SIZE - Vector2(60, 60)), -corner, 230 * _speed))
+		spawn_vinyl(corner * (ARENA_HALF_SIZE - Vector2(60, 60)), -corner, 230 * _speed)

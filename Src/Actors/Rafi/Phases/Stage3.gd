@@ -9,7 +9,6 @@ const TIRE_STARTS: Array[Vector2] = [Vector2(-1, -1), Vector2(1, 1), Vector2(1, 
 const ENRAGE_HEALTH := 50
 
 var rng := RandomNumberGenerator.new()
-var _tires: Array[Tire] = []
 var _tire_count := 2
 var _speed := 1.1
 
@@ -42,13 +41,6 @@ func resume() -> void:
 	attacks_finished.emit()
 
 
-func on_player_turn_started() -> void:
-	for tire in _tires:
-		if is_instance_valid(tire):
-			tire.queue_free()
-	_tires.clear()
-
-
 func on_player_turn_ended(boss_health: int) -> void:
 	if boss_health <= ENRAGE_HEALTH:
 		_tire_count = TIRE_STARTS.size()
@@ -60,4 +52,4 @@ func on_player_turn_ended(boss_health: int) -> void:
 func _launch_tires() -> void:
 	for i in _tire_count:
 		var corner := TIRE_STARTS[i]
-		_tires.append(spawn_tire(corner * (ARENA_HALF_SIZE - Vector2(60, 60)), -corner, 230 * _speed))
+		spawn_tire(corner * (ARENA_HALF_SIZE - Vector2(60, 60)), -corner, 230 * _speed)

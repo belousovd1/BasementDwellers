@@ -53,11 +53,6 @@ func _traffic() -> void:
 		await wait(0.5)
 
 
-func on_player_turn_started() -> void:
-	if is_instance_valid(_gerald):
-		_gerald.leave()
-
-
 func on_player_turn_ended(boss_health: int) -> void:
 	if boss_health <= ENRAGE_HEALTH:
 		_speed = 1.25

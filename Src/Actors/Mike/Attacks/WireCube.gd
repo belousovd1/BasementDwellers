@@ -30,7 +30,7 @@ func _ready() -> void:
 	($CollisionShape2D.shape as CircleShape2D).radius = half_size
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	position += direction.normalized() * speed * delta
 	_angles += spin * delta
 	queue_redraw()

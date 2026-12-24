@@ -22,7 +22,7 @@ var _time := 0.0
 
 func _ready() -> void:
 	_hitbox.disabled = true
-	var tween := create_tween()
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_interval(warn_time)
 	tween.tween_callback(_sound.play)
 	tween.tween_property(self, "_extent", depth, OUT_TIME) \
@@ -33,7 +33,7 @@ func _ready() -> void:
 	tween.tween_callback(queue_free)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_time += delta
 	var rect := _hitbox.shape as RectangleShape2D
 	rect.size = Vector2(width, _extent)

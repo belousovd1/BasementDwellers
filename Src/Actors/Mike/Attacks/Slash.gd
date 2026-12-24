@@ -53,7 +53,7 @@ func _ready() -> void:
 	_update_sprite()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var was_swinging := _time >= warn_time
 	_time += delta
 	if _time >= warn_time and not was_swinging:
@@ -64,8 +64,6 @@ func _process(delta: float) -> void:
 		queue_free()
 	queue_redraw()
 
-
-func _physics_process(_delta: float) -> void:
 	var swept := _time >= warn_time and absf(_angle - _shape_angle) > 0.001
 	_hitbox.disabled = not swept
 	if swept:

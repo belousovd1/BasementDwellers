@@ -6,11 +6,7 @@ extends Projectile
 ##
 ## Sits at the middle of the arena floor: bars rise along its local -y axis.
 
-## The meter's colours, from the bottom of a bar to the top.
-const LOW := Color("3cc83c")
-const MID := Color("f7d13c")
-const HIGH := Color("e83030")
-## Height of each lit segment of a bar, and the gap between them, in art pixels.
+const SEGMENTS := preload("res://Assets/Sprites/Alex/Attacks/Equalizer.png")
 const SEGMENT := 3
 const GAP := 1
 const JUMP_TIME := 0.06
@@ -42,7 +38,7 @@ func _ready() -> void:
 		_hitboxes.append(hitbox)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_time += delta
 	var step := floori(_time / step_time)
 	if step > steps.size():
@@ -63,11 +59,14 @@ func _draw() -> void:
 		var height := _heights[i] * max_height
 		# Lit segments, coloured by how high up the meter they are.
 		var segment := (SEGMENT + GAP) * PixelArt.SIZE
+		var x := floorf(left / PixelArt.SIZE) * PixelArt.SIZE
+		var end := ceilf((left + bar_width) / PixelArt.SIZE) * PixelArt.SIZE
 		var top := 0.0
 		while top + SEGMENT * PixelArt.SIZE <= height:
 			var level := (top + segment / 2) / max_height
-			var color := LOW if level < 0.45 else (MID if level < 0.7 else HIGH)
-			PixelArt.fill(self, Rect2(left, -top - SEGMENT * PixelArt.SIZE, bar_width, SEGMENT * PixelArt.SIZE), color)
+			var frame := 0 if level < 0.45 else (1 if level < 0.7 else 2)
+			var rect := Rect2(x, -top - SEGMENT * PixelArt.SIZE, end - x, SEGMENT * PixelArt.SIZE)
+			draw_texture_rect_region(SEGMENTS, rect, Rect2(frame, 0, 1, SEGMENT))
 			top += segment
 		# The next height, shown a step ahead.
 		if _step < steps.size() and fmod(_time, 0.2) < 0.14:
@@ -77,7 +76,7 @@ func _draw() -> void:
 
 func _jump_to(heights: PackedFloat32Array) -> void:
 	var start := _heights.duplicate()
-	create_tween().tween_method(func(t: float) -> void:
+	create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_method(func(t: float) -> void:
 		for i in _heights.size():
 			_heights[i] = lerpf(start[i], heights[i], t)
 		_update_hitboxes(), 0.0, 1.0, JUMP_TIME)

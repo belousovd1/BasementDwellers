@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://Src/Actors/Alex/Attacks/NoteGem.gd" id="1_script"]
 [ext_resource type="AudioStream" path="res://Assets/Sound/SFX/8bit sounds/Coin 1.wav" id="2_sound"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Alex/Attacks/NoteGem.png" id="tex_Sprite2D"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
 size = Vector2(56, 22)
@@ -20,3 +21,9 @@ stream = ExtResource("2_sound")
 volume_db = -16.0
 autoplay = true
 bus = &"SFX"
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(4, 4)
+texture = ExtResource("tex_Sprite2D")
+visible = false
+hframes = 5

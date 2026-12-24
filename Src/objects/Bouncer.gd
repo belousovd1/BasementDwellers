@@ -2,8 +2,7 @@ class_name Bouncer
 extends Projectile
 ## A round projectile that bounces around [member bounds] off the arena walls,
 ## like Gabe's tyres and Alex's records. It blinks in place harmlessly for
-## [constant APPEAR_TIME] seconds before it sets off. Subclasses draw it, using
-## [method is_blinked_out], and can follow its movement in [method _moved].
+## [constant APPEAR_TIME] seconds before it sets off. Subclasses can follow its movement in [method _moved].
 ##
 ## The scene needs a CollisionShape2D and a Sound, played on every bounce.
 
@@ -27,9 +26,9 @@ func _ready() -> void:
 	_hitbox.disabled = true
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_time += delta
-	queue_redraw()
+	visible = not is_blinked_out()
 	if _time < APPEAR_TIME:
 		return
 	if _hitbox.disabled:

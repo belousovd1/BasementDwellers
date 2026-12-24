@@ -2,6 +2,11 @@
 
 [ext_resource type="Script" path="res://Src/Actors/Mitch/Attacks/KidneyStone.gd" id="1_script"]
 [ext_resource type="AudioStream" path="res://Assets/Sound/SFX/426318__mtjohnson__rocks-falling.wav" id="2_crunch"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Mitch/Attacks/KidneyStone.png" id="tex_Sprite2D"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Mitch/Attacks/StoneShadow.png" id="tex_Shadow"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Mitch/Attacks/StoneRim.png" id="tex_Rim"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Mitch/Attacks/StoneDust.png" id="tex_Dust"]
+[ext_resource type="Script" path="res://Src/objects/SteppedSprite.gd" id="steps"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_hitbox"]
 radius = 24.0
@@ -19,3 +24,33 @@ shape = SubResource("CircleShape2D_hitbox")
 stream = ExtResource("2_crunch")
 volume_db = -10.0
 bus = &"SFX"
+
+[node name="Shadow" type="Sprite2D" parent="."]
+position = Vector2(2, 22)
+scale = Vector2(4, 4)
+texture = ExtResource("tex_Shadow")
+hframes = 10
+vframes = 3
+script = ExtResource("steps")
+frame_starts = PackedFloat64Array(0.0, 0.0476190476190476, 0.0800002229355673, 0.107142857142857, 0.166666666666667, 0.285714285714286, 0.288190153499541, 0.429893160824759, 0.464285714285714, 0.523809523809524, 0.540405987863078, 0.583333333333333, 0.588571874442563, 0.642857142857143, 0.664140461350346, 0.743911643070965, 0.761904761904762, 0.821428571428571, 0.876887630920316, 0.909059824657395, 1.0)
+
+[node name="Rim" type="Sprite2D" parent="."]
+position = Vector2(2, 22)
+scale = Vector2(4, 4)
+texture = ExtResource("tex_Rim")
+hframes = 10
+vframes = 3
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(4, 4)
+texture = ExtResource("tex_Sprite2D")
+
+[node name="Dust" type="Sprite2D" parent="."]
+position = Vector2(0, 24)
+visible = false
+scale = Vector2(4, 4)
+texture = ExtResource("tex_Dust")
+hframes = 10
+vframes = 3
+script = ExtResource("steps")
+frame_starts = PackedFloat64Array(0.0, 1e-06, 0.125, 0.125001, 0.166666666666667, 0.166667666666667, 0.25, 0.250001, 0.333333333333333, 0.333334333333333, 0.375, 0.375001, 0.5, 0.500001, 0.625, 0.625001, 0.666666666666667, 0.666667666666667, 0.75, 0.750001, 0.833333333333333, 0.833334333333333, 0.875, 0.875001)
