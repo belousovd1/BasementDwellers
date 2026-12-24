@@ -1,33 +1,49 @@
 extends MikeStage
-## Stage 1: the default cube, and rows of vertices.
+## Stage 1: medieval weapons out of an imported asset pack. Keyframed volleys
+## that play back at the player, slashes, rings of weapons closing round the
+## player, and rows of falling blades.
 
-## Edges left out of each row in the volley; each row's gap is two edges wide.
-const ROW_GAPS: Array[int] = [1, 5, 2, 4]
+## Where each row of blades leaves its three-blade gap, counting from the left.
+const ROW_GAPS: Array[int] = [3, 14, 7, 11]
+## Where the volley's weapons go in above the arena, in order, outside in and
+## clear of Mike's feet.
+const VOLLEY_POINTS: Array[Vector2] = [
+	Vector2(-260, -300), Vector2(260, -300), Vector2(-200, -300), Vector2(200, -300),
+	Vector2(-140, -300), Vector2(140, -300),
+]
 
 
 func start() -> void:
-	call_out("Behold. The default cube.")
+	call_out("Let's import some assets.")
 	await wait(1.5)
 	resume()
 
 
 func resume() -> void:
-	# Cubes rain down from Mike across the arena.
-	for x in [-160, 80, -40, 200, -200, 40]:
-		spawn_cube(Vector2(x, -300), Vector2.DOWN)
-		await wait(0.55)
-	await wait(1.5)
+	# Weapons keyframed in on a slow beat, then played back in a rapid stream.
+	call_out("Insert keyframe.")
+	await spawn_keyframe_volley(VOLLEY_POINTS)
+	call_out("Play.")
+	await wait(2.2)
 
-	# Crossfire from both sides, at mirrored heights.
-	for y in [-120, 120, 0]:
-		spawn_cube(Vector2(-440, y), Vector2.RIGHT, 300)
-		spawn_cube(Vector2(440, -y), Vector2.LEFT, 300)
-		await wait(1.1)
-	await wait(1.2)
+	# An overhead slash, one up from the floor, then scissors from both walls
+	# that leave a lane down the middle.
+	spawn_slash(Vector2(0, -250), PI, 0, 320)
+	await wait(1.3)
+	spawn_slash(Vector2(0, 250), 0, -PI, 320)
+	await wait(1.3)
+	spawn_slash(Vector2(-294, 0), -PI / 2, PI / 2, 230)
+	spawn_slash(Vector2(294, 0), -PI / 2, -3 * PI / 2, 230)
+	await wait(1.6)
 
-	# Rows of vertices dropping through, each with its gap somewhere new.
+	# Rings closing round the player with a quick tick, then all at once.
+	for i in 2:
+		await spawn_blade_ring()
+		await wait(1.3)
+
+	# Rows of one blade arrayed across the arena, each with its gap somewhere new.
 	for gap in ROW_GAPS:
-		spawn_edge_wall(Vector2(0, -300), Vector2.DOWN, gap, 2)
+		spawn_blade_row(-300, gap)
 		await wait(1.3)
 	await wait(2.5)
 	attacks_finished.emit()
